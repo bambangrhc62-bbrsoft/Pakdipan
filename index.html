@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Kisah Pak Dipan</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:sans-serif;-webkit-tap-highlight-color:transparent}
+body{background:#111;color:#fff;overflow:hidden}
+#game{position:relative;width:100vw;height:100dvh;max-width:480px;margin:auto;background:#222}
+.screen{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center}
+.screen.active{display:flex}
+h1{font-size:32px;margin-bottom:8px}
+.sub{color:#aaa;margin-bottom:32px;line-height:1.5}
+button{background:#6c3ce9;color:#fff;border:0;padding:14px 24px;margin:6px;border-radius:12px;font-size:16px;width:250px;cursor:pointer}
+button:active{background:#532bb5}
+button.small{width:auto;padding:8px 13px;font-size:13px}
+button:disabled{background:#444;color:#888}
+#scene{padding:0;justify-content:flex-end;background-size:cover;background-position:center}
+#bgEmoji{position:absolute;top:70px;width:100%;text-align:center;font-size:64px}
+#chars{position:absolute;bottom:185px;left:0;right:0;display:flex;justify-content:space-around;align-items:flex-end;font-size:105px;pointer-events:none}
+.char{transition:.3s;filter:brightness(.45);transform:scale(.94)}
+.char.talking{filter:brightness(1);transform:scale(1)}
+.char img{height:340px;max-width:46vw;object-fit:contain;display:block}
+#topbar{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;padding:10px;z-index:5}
+#chapterLabel{position:absolute;top:54px;left:12px;background:rgba(0,0,0,.65);padding:6px 10px;border-radius:20px;font-size:12px;z-index:5}
+#dialog{position:relative;z-index:4;width:100%;min-height:185px;background:rgba(0,0,0,.86);padding:18px;text-align:left;cursor:pointer}
+#speakerName{color:#ffd166;font-weight:bold;margin-bottom:8px}
+#dialogText{line-height:1.55;min-height:70px;font-size:17px}
+#nextHint{text-align:right;color:#aaa;font-size:12px;animation:blink 1s infinite}
+@keyframes blink{50%{opacity:.2}}
+#choices{display:none;margin-top:8px}
+#choices button{width:100%;margin:4px 0;text-align:left}
+#bag{position:absolute;inset:0;background:rgba(0,0,0,.94);z-index:20;display:none;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center}
+#bagItems{font-size:18px;line-height:2;margin:16px 0}
+#cutscene,#ending{background:#000}
+#cutText{font-size:22px;line-height:1.7;white-space:pre-line;opacity:0;transition:opacity 1s}
+#endingText{line-height:1.7;color:#ddd;white-space:pre-line;margin:18px 0}
+label{display:block;margin:16px 0 6px;color:#ccc}
+input[type=range]{width:240px}
+</style>
+</head>
+<body>
+    <img src="images/anak_sma.jpg" style="width:120px;border:3px solid red;background:lime" onerror="this.outerHTML='<div style=color:red;font-size:12px;word-break:break-all>GAGAL MEMUAT:<br>'+this.src+'</div>'">
+<div id="game">
+
+  <div id="menu" class="screen active">
+    <h1>🍞 Kisah Pak Dipan</h1>
+    <div class="sub">Bab 1<br>Bekas Luka di Belakang Kepala Ayah</div>
+    <button id="btnNew">▶ Mulai Baru</button>
+    <button id="btnContinue">💾 Lanjutkan</button>
+    <button id="btnSettings">⚙ Pengaturan</button>
+  </div>
+
+  <div id="settings" class="screen">
+    <h1>⚙ Pengaturan</h1>
+    <label>Kecepatan Teks</label>
+    <input type="range" id="setSpeed" min="0" max="80" value="45">
+    <label>Ukuran Teks</label>
+    <input type="range" id="setSize" min="14" max="24" value="17">
+    <label><input type="checkbox" id="setSound" checked> Suara Klik</label>
+    <button id="btnSaveSettings">Simpan &amp; Kembali</button>
+  </div>
+
+  <div id="cutscene" class="screen">
+    <div id="cutText"></div>
+    <div style="position:absolute;bottom:30px;color:#666;font-size:12px">ketuk untuk lanjut</div>
+  </div>
+
+  <div id="scene" class="screen">
+    <div id="topbar">
+      <button class="small" id="btnSave">💾 Save</button>
+      <button class="small" id="btnBag">🎒 Kenangan (<span id="bagCount">0</span>)</button>
+      <button class="small" id="btnMenu">☰ Menu</button>
+    </div>
+    <div id="chapterLabel"></div>
+    <div id="bgEmoji"></div>
+    <div id="chars">
+      <div id="charL" class="char"></div>
+      <div id="charR" class="char"></div>
+    </div>
+    <div id="dialog">
+      <div id="speakerName"></div>
+      <div id="dialogText"></div>
+      <div id="choices"></div>
+      <div id="nextHint">▼ ketuk</div>
+    </div>
+  </div>
+
+  <div id="bag">
+    <h1>🎒 Koleksi Kenangan</h1>
+    <div id="bagItems"></div>
+    <button id="btnCloseBag">Tutup</button>
+  </div>
+
+  <div id="ending" class="screen">
+    <h1>🌅 Bab 1 Selesai</h1>
+    <div id="endingText"></div>
+    <button id="btnAgain">↻ Main Lagi</button>
+    <button id="btnEndingMenu">☰ Menu Utama</button>
+  </div>
+
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+
+const storage = {
+  get(k){ try{return localStorage.getItem(k)}catch(e){return null} },
+  set(k,v){ try{localStorage.setItem(k,v)}catch(e){} },
+  remove(k){ try{localStorage.removeItem(k)}catch(e){} }
+};
+
+const STORY = [
+{cut:"Bab 1\n\nBekas Luka di Belakang Kepala Ayah"},
+
+{chapter:"Bab 1 • Rumah, Sore Hari",bg:"images/bg_teras_sore.jpg",emoji:"",left:"images/anak_sma.png",right:"",who:"Narator",side:"",text:"Sore sepulang sekolah. Kamu baru sampai rumah, tas ransel belum sempat diturunkan dari bahu."},
+{who:"Narator",side:"",text:"Tidak lama kemudian, Ayah pulang. Rambutnya baru dipotong. Rapi sekali, tidak seperti biasanya.",right:"images/ayah.png"},
+{who:"Kamu",side:"left",text:"Wah, Yah. Habis potong rambut? Rapi amat."},
+{who:"Ayah",side:"right",text:"Iya. Sudah kepanjangan. Gerah kalau dipakai kerja."},
+{who:"Narator",side:"",text:"Ayah berbalik mengambil minum. Di situlah kamu melihatnya."},
+{who:"Narator",side:"",text:"Di belakang kepala Ayah ada bekas luka. Jelas sekali terlihat karena rambutnya sekarang pendek."},
+{who:"Kamu",side:"left",text:"Yah... itu bekas luka apa di belakang kepala Ayah? Kok aku baru lihat?"},
+{who:"Ayah",side:"right",text:"...Kamu baru lihat karena biasanya ketutup rambut."},
+{who:"Kamu",side:"left",text:"Itu kenapa? Jatuh? Kecelakaan? Berantem?"},
+{who:"Ayah",side:"right",text:"Kalau Ayah ceritakan sebabnya sekarang, kamu tidak akan paham. Luka ini ujungnya saja."},
+{who:"Kamu",side:"left",text:"Ujungnya dari apa?"},
+{who:"Ayah",side:"right",text:"Awalnya jauh sebelum Ayah lahir. Dari kakekmu. Pak Dipan. Waktu beliau baru membangun usaha."},
+{who:"Ayah",side:"right",text:"Ambil loyang tua di dapur itu. Dari benda itu kita mulai.",item:"🍞 Loyang Tua Pak Dipan"},
+{who:"Ayah",side:"right",text:"Dulu, sebelum ada Wak, Om, dan Bibi... Pak Dipan memulai semuanya dari roti, bersama istri pertamanya.",choice:[
+ {text:"🍞 Masuk ke cerita Ayah",set:"dengar",reply:"Ayah duduk di teras. Suaranya berubah pelan, seperti orang membuka pintu yang sudah lama tidak dibuka."},
+ {text:"Tapi lukanya dulu, Yah?",set:"penasaran",reply:"Ayah menggeleng. “Sabar. Luka ini tidak akan lari. Dengar dulu awalnya.”"}
+]},
+
+{cut:"Flashback\n\nPak Dipan Muda"},
+
+{chapter:"Flashback • Dapur Roti",bg:"images/bg_dapur_roti.jpg",emoji:"",left:"images/dipan_muda.png",right:"images/istri1.png",who:"Narator",side:"",text:"Bertahun-tahun sebelum kamu lahir, Pak Dipan masih muda. Belum punya apa-apa, kecuali tenaga, keberanian, dan istri pertamanya yang setia menemani dari nol."},
+{who:"Istri Pertama",side:"right",text:"Kalau kita cuma menunggu, dapur ini tidak akan pernah jadi usaha."},
+{who:"Pak Dipan",side:"left",text:"Aku tahu. Makanya mulai besok, kita buat roti sendiri. Sedikit dulu. Yang penting jalan."},
+{who:"Narator",side:"",text:"Malam itu mereka mengaduk adonan sampai tangan pegal. Tidak ada mesin. Tidak ada pegawai. Hanya dua orang dan harapan yang keras kepala."},
+{who:"Istri Pertama",side:"right",text:"Besok aku yang menata di tampah. Kamu keliling jualan. Jangan pulang sebelum habis, tapi juga jangan memaksa orang."},
+{who:"Pak Dipan",side:"left",text:"Kalau tidak habis?"},
+{who:"Istri Pertama",side:"right",text:"Kita makan sendiri, lalu besok coba lagi. Usaha itu bukan soal sekali jadi."},
+{who:"Narator",side:"",text:"Tampah itu sederhana. Tapi dari tampah itulah nama Pak Dipan mulai dikenal orang.",item:"🧺 Tampah Roti Istri Pertama"},
+
+{chapter:"Flashback • Jalan Desa",bg:"images/bg_jalan_desa.jpg",emoji:"",left:"images/dipan_muda.png",right:"images/pembeli.png",who:"Narator",side:"",text:"Pagi-pagi sekali, Pak Dipan berangkat membawa roti. Jalan masih sepi. Perutnya sendiri belum tentu kenyang."},
+{who:"Pembeli",side:"right",text:"Roti baru ya? Siapa yang buat?"},
+{who:"Pak Dipan",side:"left",text:"Saya dan istri saya, Bu. Baru mulai. Dicoba dulu, kalau tidak enak jangan dibeli lagi."},
+{who:"Pembeli",side:"right",text:"Berani juga kamu ngomong begitu."},
+{who:"Pak Dipan",side:"left",text:"Kalau saya tidak berani, roti ini tidak akan pernah sampai ke tangan Ibu."},
+{who:"Narator",side:"",text:"Hari itu roti tidak langsung habis. Tapi ada satu orang yang besoknya menunggu lagi di tempat yang sama."},
+{who:"Narator",side:"",text:"Begitulah usaha Pak Dipan mulai tumbuh. Bukan dari modal besar. Dari orang yang kembali lagi karena percaya."},
+
+{cut:"Kembali ke Teras\n\nSore Sudah Hampir Magrib"},
+
+{chapter:"Bab 1 • Teras Rumah",bg:"images/bg_teras_senja.jpg",emoji:"",left:"images/anak_sma.png",right:"images/ayah.png",who:"Kamu",side:"left",text:"Terus... hubungannya sama luka di kepala Ayah apa?"},
+{who:"Ayah",side:"right",text:"Masih jauh. Kita baru sampai roti pertama Kakek."},
+{who:"Kamu",side:"left",text:"Jauhnya seberapa?"},
+{who:"Ayah",side:"right",text:"Perjalanan ke luka ini melewati usaha yang membesar, istri-istri Kakek berikutnya, Wak, Om, Bibi... dan masa Ayah sendiri waktu muda."},
+{who:"Narator",side:"",text:"Ayah menatap jalan di depan rumah. Bekas luka itu masih terlihat jelas di belakang kepalanya."},
+{who:"Ayah",side:"right",text:"Besok Ayah lanjutkan. Tapi ingat satu hal: keluarga ini tidak mulai dari enak. Keluarga ini mulai dari tampah roti."},
+
+{end:true}
+];
+
+let state = {i:0, items:[], flags:{}, justReplied:false};
+let settings = {speed:45, size:17, sound:true};
+
+try{
+  const savedSettings = storage.get("vn_settings");
+  if(savedSettings) settings = JSON.parse(savedSettings);
+}catch(e){}
+
+let typing = null;
+let fullText = "";
+let cutCallback = null;
+let waitingChoice = false;
+let typeDone = null;
+
+function show(id){
+  document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+  $(id).classList.add("active");
+  refreshContinue();
+}
+
+function refreshContinue(){
+  $("btnContinue").disabled = !storage.get("vn_save");
+}
+
+function clickSound(){
+  if(!settings.sound) return;
+  try{
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    const ctx = new AudioCtx();
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.frequency.value = 700;
+    g.gain.value = 0.04;
+    o.connect(g);
+    g.connect(ctx.destination);
+    o.start();
+    o.stop(ctx.currentTime + 0.06);
+  }catch(e){}
+}
+
+function applySettings(){
+  $("setSpeed").value = settings.speed;
+  $("setSize").value = settings.size;
+  $("setSound").checked = settings.sound;
+  $("dialogText").style.fontSize = settings.size + "px";
+}
+
+function saveSettings(){
+  settings = {
+    speed:Number($("setSpeed").value),
+    size:Number($("setSize").value),
+    sound:$("setSound").checked
+  };
+  storage.set("vn_settings", JSON.stringify(settings));
+  applySettings();
+}
+
+function newGame(){
+  state = {i:0, items:[], flags:{}, justReplied:false};
+  storage.remove("vn_save");
+  runStep();
+}
+
+function saveGame(e){
+  e.stopPropagation();
+  storage.set("vn_save", JSON.stringify(state));
+  alert("Tersimpan!");
+}
+
+function loadGame(){
+  const s = storage.get("vn_save");
+  if(!s) return;
+  try{
+    state = JSON.parse(s);
+    runStep();
+  }catch(e){
+    alert("Data save rusak. Mulai baru saja.");
+  }
+}
+
+function playCutscene(txt, cb){
+  show("cutscene");
+  cutCallback = cb;
+  $("cutText").style.opacity = 0;
+  $("cutText").innerText = txt;
+  setTimeout(() => $("cutText").style.opacity = 1, 80);
+}
+
+function endCutscene(){
+  if(cutCallback){
+    const cb = cutCallback;
+    cutCallback = null;
+    cb();
+  }
+}
+
+function isImage(v){
+  return /\.(png|jpg|jpeg|webp)$/i.test(v || "");
+}
+
+function setChar(el, v){
+  if(isImage(v)){
+    el.innerHTML = '<img src="' + v + '" alt="">';
+  }else{
+    el.innerText = v || "";
+  }
+}
+
+function setBg(v){
+  if(isImage(v)){
+    $("scene").style.backgroundImage = "url('" + v + "')";
+  }else{
+    $("scene").style.backgroundImage = v;
+  }
+}
+
+function runStep(){
+  const d = STORY[state.i];
+
+  if(!d){
+    finish();
+    return;
+  }
+
+  if(d.cut){
+    playCutscene(d.cut, function(){
+      state.i++;
+      runStep();
+    });
+    return;
+  }
+
+  if(d.end){
+    finish();
+    return;
+  }
+
+  show("scene");
+
+  if(d.chapter) $("chapterLabel").innerText = d.chapter;
+  if(d.bg) setBg(d.bg);
+  if(d.emoji !== undefined) $("bgEmoji").innerText = d.emoji;
+  if(d.left !== undefined) setChar($("charL"), d.left);
+  if(d.right !== undefined) setChar($("charR"), d.right);
+
+  $("charL").classList.toggle("talking", d.side === "left");
+  $("charR").classList.toggle("talking", d.side === "right");
+
+  $("speakerName").innerText = d.who || "";
+  $("choices").style.display = "none";
+  $("nextHint").style.display = "block";
+  waitingChoice = false;
+
+  typeText(d.text, function(){
+    if(d.choice) showChoices(d.choice);
+  });
+
+  updateBagCount();
+}
+
+function typeText(txt, done){
+  fullText = txt;
+  typeDone = done || null;
+  $("dialogText").innerText = "";
+
+  clearInterval(typing);
+  typing = null;
+
+  const delay = 80 - settings.speed;
+
+  if(delay <= 0){
+    $("dialogText").innerText = txt;
+    if(typeDone) typeDone();
+    return;
+  }
+
+  let i = 0;
+  typing = setInterval(function(){
+    i++;
+    $("dialogText").innerText = fullText.slice(0, i);
+
+    if(i >= fullText.length){
+      clearInterval(typing);
+      typing = null;
+      if(typeDone) typeDone();
+    }
+  }, delay);
+}
+
+function showChoices(list){
+  waitingChoice = true;
+  $("nextHint").style.display = "none";
+  $("choices").style.display = "block";
+  $("choices").innerHTML = "";
+
+  list.forEach(function(c, i){
+    const btn = document.createElement("button");
+    btn.innerText = c.text;
+    btn.onclick = function(e){ pickChoice(e, i); };
+    $("choices").appendChild(btn);
+  });
+}
+
+function pickChoice(e, i){
+  e.stopPropagation();
+  clickSound();
+
+  const d = STORY[state.i];
+  const c = d.choice[i];
+
+  if(c.set) state.flags[c.set] = true;
+
+  $("choices").style.display = "none";
+  $("nextHint").style.display = "block";
+  waitingChoice = false;
+
+  $("speakerName").innerText = "Narator";
+  $("charL").classList.remove("talking");
+  $("charR").classList.remove("talking");
+
+  state.i++;
+  state.justReplied = true;
+  typeText(c.reply);
+}
+
+function nextDialog(){
+  clickSound();
+
+  if(waitingChoice) return;
+
+  if(typing){
+    clearInterval(typing);
+    typing = null;
+    $("dialogText").innerText = fullText;
+
+    const d = STORY[state.i];
+    if(d && d.choice && !state.justReplied){
+      showChoices(d.choice);
+    }
+    return;
+  }
+
+  if(state.justReplied){
+    state.justReplied = false;
+    runStep();
+    return;
+  }
+
+  const d = STORY[state.i];
+
+  if(d && d.item && !state.items.includes(d.item)){
+    state.items.push(d.item);
+    updateBagCount();
+    alert("Kenangan didapat: " + d.item);
+  }
+
+  state.i++;
+  runStep();
+}
+
+function updateBagCount(){
+  $("bagCount").innerText = state.items.length;
+}
+
+function openBag(e){
+  e.stopPropagation();
+  $("bagItems").innerHTML = state.items.length
+    ? state.items.join("<br>")
+    : "Belum ada kenangan.";
+  $("bag").style.display = "flex";
+}
+
+function finish(){
+  storage.remove("vn_save");
+
+  const extra = state.flags.penasaran
+    ? "Kamu masih penasaran soal luka itu. Ayah memang sengaja belum menjawabnya."
+    : "Kamu masuk ke cerita Ayah. Tapi misteri luka itu belum terjawab.";
+
+  $("endingText").innerText =
+    extra +
+    "\n\nKenangan terkumpul: " + state.items.length + "/2\n" +
+    (state.items.join("\n") || "-") +
+    "\n\nBab 2 menyusul:\nusaha Pak Dipan mulai membesar.";
+
+  show("ending");
+}
+
+$("btnNew").onclick = newGame;
+$("btnContinue").onclick = loadGame;
+$("btnSettings").onclick = function(){ show("settings"); };
+$("btnSaveSettings").onclick = function(){ saveSettings(); show("menu"); };
+$("cutscene").onclick = endCutscene;
+$("dialog").onclick = nextDialog;
+$("btnSave").onclick = saveGame;
+$("btnBag").onclick = openBag;
+$("btnMenu").onclick = function(e){ e.stopPropagation(); show("menu"); };
+$("btnCloseBag").onclick = function(){ $("bag").style.display = "none"; };
+$("btnAgain").onclick = newGame;
+$("btnEndingMenu").onclick = function(){ show("menu"); };
+
+applySettings();
+refreshContinue();
+</script>
+</body>
+</html>
